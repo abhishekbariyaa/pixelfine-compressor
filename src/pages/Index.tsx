@@ -176,6 +176,7 @@ const Index = () => {
         ) : (
           <ImageCompression images={images} selectedId={selectedId} onSelect={setSelectedId}
             onSettingsChange={changeSettings} onRemove={removeImage} onDownloadAll={() => void downloadAll()}
+            onBrowse={() => input.current?.click()} onClear={clearImages}
             busy={Boolean(activity)} />
         )}
         {activity && <div className="activity-status" role="status"><span className="spinner" />{activity}</div>}

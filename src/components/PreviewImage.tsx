@@ -43,7 +43,7 @@ const PreviewImage = ({ image, original, magnifier }: {
   return (
     <div className={"preview-stage" + (magnifier ? " magnifier-active" : "")}
       style={{
-        width: "min(100%, calc(68vh * " + image.width / image.height + "), calc(520px * " + image.width / image.height + "))",
+        width: "min(100%, calc(50vh * " + image.width / image.height + "), calc(420px * " + image.width / image.height + "))",
         aspectRatio: image.width + " / " + image.height
       }}
       tabIndex={magnifier ? 0 : undefined}

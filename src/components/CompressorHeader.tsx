@@ -13,15 +13,10 @@ export const BrandMark = ({ className = "" }: { className?: string }) => (
   </svg>
 );
 
-const CompressorHeader = ({ count, onBrowse, onClear, busy }: {
-  count: number; onBrowse: () => void; onClear: () => void; busy: boolean;
+export const WorkspaceActions = ({ onBrowse, onClear, busy }: {
+  onBrowse: () => void; onClear: () => void; busy: boolean;
 }) => (
-  <header className="site-header">
-    <div className="shell header-inner">
-      <div className="brand"><BrandMark className="brand-mark" /><span>Smallphoto</span></div>
-      <div className="header-actions">
-        {count > 0 ? (
-          <>
+  <>
             <button className="quiet-button" type="button" onClick={onBrowse} disabled={busy}><Icon name="plus" size={16} /> Add images</button>
             <AlertDialog>
               <AlertDialogTrigger asChild><button className="quiet-button" type="button" disabled={busy}>Clear all</button></AlertDialogTrigger>
@@ -36,6 +31,19 @@ const CompressorHeader = ({ count, onBrowse, onClear, busy }: {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+  </>
+);
+
+const CompressorHeader = ({ count, onBrowse, onClear, busy }: {
+  count: number; onBrowse: () => void; onClear: () => void; busy: boolean;
+}) => (
+  <header className="site-header">
+    <div className="shell header-inner">
+      <div className="brand"><BrandMark className="brand-mark" /><span>Smallphoto</span></div>
+      <div className="header-actions">
+        {count > 0 ? (
+          <>
+            <WorkspaceActions onBrowse={onBrowse} onClear={onClear} busy={busy} />
           </>
         ) : <span className="privacy-label"><Icon name="shield" size={16} /> On-device processing</span>}
       </div>

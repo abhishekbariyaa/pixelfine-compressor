@@ -130,7 +130,7 @@ h1, h2, p { margin: 0; }
 .savings { gap: 8px; margin-right: auto; }
 .savings strong { color: #a5dfb7; font-size: 23px; font-weight: 650; letter-spacing: -.06em; line-height: 1.2; }
 .savings span { color: #b4b4b4; font-size: 13px; }
-.compare-control { gap: 3px; background: #151515; border: 0; border-radius: 12px; padding: 5px; }
+.compare-control { gap: 3px; background: #1a1a1a; border: 0; border-radius: 12px; padding: 5px; }
 .compare-control button {
   color: #aeaeae;
   background: transparent;
@@ -284,7 +284,23 @@ h1, h2, p { margin: 0; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
+.magnifier-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #212121;
+  color: #bdbdbd;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
 .magnifier-button[aria-pressed="true"] { background: #e6e6e6; color: #111; }
+@media (hover: hover) and (pointer: fine) {
+  .magnifier-button:hover:not([aria-pressed="true"]) { background: #292929; color: #eee; }
+}
 .preview-stage { position: relative; }
 .preview-stage.magnifier-active { cursor: crosshair; touch-action: none; }
 .preview-stage:focus-visible { outline: 2px solid #d4d4d4; outline-offset: 3px; }
@@ -294,4 +310,152 @@ h1, h2, p { margin: 0; }
   border-radius: 50%;
   background-repeat: no-repeat;
   box-shadow: 0 0 0 2px rgb(255 255 255 / .75), 0 4px 18px rgb(0 0 0 / .5);
+}
+
+/* Preview and settings use a two-column workspace on larger screens. */
+.shell { width: min(1200px, calc(100% - 64px)); }
+.image-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.preview-column {
+  min-width: 0;
+  padding: 12px;
+  background: #161616;
+  border-radius: 16px;
+}
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.preview-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(260px, 50vh, 460px);
+  padding: 16px;
+  background: #151515;
+  border-radius: 12px;
+}
+.preview-frame .preview-stage { margin: 0; }
+.compression-sidebar {
+  min-width: 0;
+  padding: 16px;
+  background: #161616;
+  border-radius: 16px;
+}
+.sidebar-title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  margin-bottom: 18px;
+}
+.sidebar-section + .sidebar-section {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / .045);
+}
+.sidebar-section h3 {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.sidebar-section .quality-range { margin-top: 14px; }
+.sidebar-section .format-options { margin-top: 12px; gap: 9px; }
+.result-summary .savings { margin: 0 0 14px; }
+.result-summary .savings strong { font-size: 21px; }
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--subtle);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.result-row + .result-row { margin-top: 8px; }
+.result-row strong { color: var(--ink); font-weight: 650; }
+.sidebar-action .download-button { width: 100%; min-height: 34px; font-size: 14px; }
+.sidebar-section .format-options button { min-height: 34px; padding: 6px 8px; font-size: 14px; }
+@media (max-width: 760px) {
+  .image-editor { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 700px) {
+  .shell { width: calc(100% - 32px); }
+  .preview-toolbar { flex-wrap: wrap; }
+  .preview-frame { padding: 10px; min-height: 220px; border-radius: 12px; }
+  .compression-sidebar { padding: 14px; }
+  .preview-frame .preview-stage { max-width: 100%; }
+}
+
+/* Keep both preview controls aligned at the same height. */
+.preview-toolbar { align-items: center; }
+.preview-toolbar .compare-control { padding: 4px; min-height: 40px; }
+.preview-toolbar .compare-control button { padding: 6px 10px; }
+@media (max-width: 700px) {
+  .preview-column { padding: 10px; }
+  .preview-toolbar .compare-control { width: auto; flex: 1; }
+}
+
+.sidebar-column { min-width: 0; }
+.sidebar-workspace-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sidebar-workspace-actions .quiet-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 14px;
+}
+
+/* Drag feedback changes color without moving the drop target. */
+.drop-zone {
+  transition: background-color 160ms var(--ease-out);
+}
+
+/* The workspace mounts once after the first image is prepared. */
+.workspace {
+  animation: workspace-appear 160ms var(--ease-out);
+}
+@keyframes workspace-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Processing feedback enters from its fixed bottom edge. */
+.activity-status {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+@starting-style {
+  .activity-status {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace {
+    animation: workspace-appear 160ms var(--ease-out) !important;
+  }
+  .activity-status {
+    transform: none;
+    transition: opacity 160ms var(--ease-out) !important;
+  }
+  @starting-style {
+    .activity-status { transform: none; }
+  }
+  .drop-zone {
+    transition: background-color 160ms var(--ease-out) !important;
+  }
 }
