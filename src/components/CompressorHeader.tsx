@@ -1,87 +1,46 @@
+import { Icon } from "@/components/Icons";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
 
-import { motion } from "framer-motion";
-import { Zap, Shield, Gauge } from "lucide-react";
+export const BrandMark = ({ className = "" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="currentColor" />
+    <path d="M7 13V9a2 2 0 0 1 2-2h5v2H9v4H7zm18 6v4a2 2 0 0 1-2 2h-5v-2h5v-4h2z" fill="#111" />
+    <path d="m10 21 5-7 3 4 2-3 4 6H10Z" fill="#111" />
+    <circle cx="21" cy="11" r="1.7" fill="#111" />
+  </svg>
+);
 
-interface CompressorHeaderProps {
-  className?: string;
-}
-
-const CompressorHeader = ({ className }: CompressorHeaderProps) => {
-  return (
-    <motion.header
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-      className={`text-center mb-16 ${className}`}
-    >
-      {/* Main Title */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.1, duration: 0.6 }}
-        className="mb-8"
-      >
-        <h1 className="text-5xl md:text-6xl font-medium mb-4 text-foreground">
-          <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-            Image Compressor
-          </span>
-        </h1>
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-tight">
-          Professional-grade image compression with advanced algorithms. 
-          Reduce file sizes while preserving visual quality.
-        </p>
-      </motion.div>
-
-      {/* Feature Highlights */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.6 }}
-        className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-6"
-      >
-        {[
-          { icon: Zap, title: "Lightning Fast", description: "Instant compression with real-time preview" },
-          { icon: Shield, title: "Privacy First", description: "Client-side processing, your images never leave your device" },
-          { icon: Gauge, title: "Quality Control", description: "Fine-tune compression with precision controls" }
-        ].map((feature, index) => (
-          <motion.div
-            key={feature.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 + index * 0.1, duration: 0.5 }}
-            className="glass rounded-xl p-6 interactive-glow"
-          >
-            <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-primary/20 flex items-center justify-center">
-              <feature.icon className="w-6 h-6 text-primary" />
-            </div>
-            <h3 className="font-medium text-foreground mb-2">{feature.title}</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      {/* Author Credit */}
-      <motion.a 
-        href="https://bento.me/abhishekbariya" 
-        target="_blank" 
-        rel="noopener noreferrer"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.8, duration: 0.5 }}
-        className="inline-flex items-center gap-3 glass rounded-xl px-4 py-2 hover:bg-surface-3/50 transition-smooth"
-      >
-        <img 
-          src="/profile.jpg" 
-          alt="Abhishek Bariya" 
-          className="w-8 h-8 object-cover rounded-lg"
-          onError={(e) => {
-            e.currentTarget.src = "https://placehold.co/32x32/111/eee?text=AB";
-          }}
-        />
-        <span className="text-sm text-muted-foreground">made with ❤️ by Abhishek Bariya</span>
-      </motion.a>
-    </motion.header>
-  );
-};
+const CompressorHeader = ({ count, onBrowse, onClear, busy }: {
+  count: number; onBrowse: () => void; onClear: () => void; busy: boolean;
+}) => (
+  <header className="site-header">
+    <div className="shell header-inner">
+      <div className="brand"><BrandMark className="brand-mark" /><span>Smallphoto</span></div>
+      <div className="header-actions">
+        {count > 0 ? (
+          <>
+            <button className="quiet-button" type="button" onClick={onBrowse} disabled={busy}><Icon name="plus" size={16} /> Add images</button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild><button className="quiet-button" type="button" disabled={busy}>Clear all</button></AlertDialogTrigger>
+              <AlertDialogContent className="confirm-dialog">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear all images?</AlertDialogTitle>
+                  <AlertDialogDescription>This removes the images and their settings from this workspace.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep images</AlertDialogCancel>
+                  <AlertDialogAction onClick={onClear}>Clear all</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
+        ) : <span className="privacy-label"><Icon name="shield" size={16} /> On-device processing</span>}
+      </div>
+    </div>
+  </header>
+);
 
 export default CompressorHeader;

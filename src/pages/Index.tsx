@@ -1,287 +1,185 @@
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { v4 as uuidv4 } from "uuid";
-
-// Import components
 import CompressorHeader from "@/components/CompressorHeader";
 import UploadZone from "@/components/UploadZone";
 import ImageCompression from "@/components/ImageCompression";
-import PrivacyNotice from "@/components/PrivacyNotice";
+import type { WorkspaceImage } from "@/lib/workspace";
+import { createImageZip } from "@/lib/zip";
+import { compressImage, downloadFile, outputName, type ImageFormat } from "@/utils/imageCompression";
 
-// Import utility functions
-import { compressImage } from "@/utils/imageCompression";
-import { ImageItem } from "@/components/MultiImagePreview";
-
-// 10 minutes in milliseconds
-const AUTO_DELETE_TIMEOUT = 10 * 60 * 1000;
+const limits = { maxWidth: 2000, maxHeight: 2000 };
+const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
 
 const Index = () => {
-  // State for multiple images
-  const [images, setImages] = useState<ImageItem[]>([]);
-  
-  // Loading state
-  const [isCompressing, setIsCompressing] = useState<boolean>(false);
-  
-  // Quality control state (0.6 = 60% quality, good default)
-  const [quality, setQuality] = useState<number>(0.6);
+  const [images, setImages] = useState<WorkspaceImage[]>([]);
+  const imagesRef = useRef<WorkspaceImage[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activity, setActivity] = useState("");
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  const input = useRef<HTMLInputElement>(null);
 
-  // Handle file selection from UploadZone
-  const handleFilesSelect = async (files: File[]) => {
-    if (!files || files.length === 0) return;
-    
-    try {
-      setIsCompressing(true);
-      
-      const newImages: ImageItem[] = [];
-      
-      // Process each file
-      for (const file of files) {
-        // Create URL for original image preview
-        const originalUrl = URL.createObjectURL(file);
-        const imageId = uuidv4();
-        
-        // Compress the image with current quality settings
-        const result = await compressImage(file, {
-          quality,
-          format: 'image/jpeg',
-          maxWidth: 2000,
-          maxHeight: 2000,
-        });
-        
-        // Create image item
-        const imageItem: ImageItem = {
-          id: imageId,
-          originalFile: file,
-          originalUrl,
-          originalSize: file.size,
-          compressedUrl: result.url,
-          compressedBlob: result.blob,
-          compressedSize: result.compressedSize,
-          compressionRatio: result.compressionRatio,
-        };
-        
-        newImages.push(imageItem);
-        
-        // Schedule auto-deletion for this image
-        setTimeout(() => {
-          removeImage(imageId);
-          toast.info("Image removed", {
-            description: "Images are automatically deleted after 10 minutes for your privacy",
-          });
-        }, AUTO_DELETE_TIMEOUT);
-      }
-      
-      // Update state with new images
-      setImages(prev => [...prev, ...newImages]);
-      
-      // Show success toast
-      toast.success(`${files.length > 1 ? 'Images' : 'Image'} uploaded and compressed`, {
-        description: `${files.length} ${files.length > 1 ? 'images' : 'image'} successfully processed`,
-      });
-    } catch (error) {
-      toast.error('Failed to process images', {
-        description: error instanceof Error ? error.message : 'Unknown error occurred',
-      });
-    } finally {
-      setIsCompressing(false);
-    }
+  const updateImages = (next: WorkspaceImage[]) => {
+    imagesRef.current = next;
+    setImages(next);
   };
 
-  // Handle quality change from QualityControl
-  const handleQualityChange = async (newQuality: number) => {
-    if (images.length === 0) return;
-    
-    setQuality(newQuality);
-    setIsCompressing(true);
-    
-    try {
-      // Create a new array to store updated images
-      const updatedImages = await Promise.all(
-        images.map(async (image) => {
-          // Recompress with new quality setting
-          const result = await compressImage(image.originalFile, {
-            quality: newQuality,
-            format: 'image/jpeg',
-            maxWidth: 2000,
-            maxHeight: 2000,
-          });
-          
-          // Release previous blob URL to prevent memory leaks
-          if (image.compressedUrl) {
-            URL.revokeObjectURL(image.compressedUrl);
-          }
-          
-          // Return updated image
-          return {
-            ...image,
-            compressedUrl: result.url,
-            compressedBlob: result.blob,
-            compressedSize: result.compressedSize,
-            compressionRatio: result.compressionRatio,
-          };
-        })
-      );
-      
-      // Update state with recompressed images
-      setImages(updatedImages);
-    } catch (error) {
-      toast.error('Failed to update compression', {
-        description: error instanceof Error ? error.message : 'Unknown error occurred',
-      });
-    } finally {
-      setIsCompressing(false);
-    }
-  };
-
-  // Handle export format change
-  const handleExport = (id: string, blob: Blob, url: string) => {
-    setImages(prev => 
-      prev.map(img => {
-        if (img.id === id) {
-          // Release previous blob URL to prevent memory leaks
-          if (img.compressedUrl) {
-            URL.revokeObjectURL(img.compressedUrl);
-          }
-          
-          // Return updated image
-          return {
-            ...img,
-            compressedBlob: blob,
-            compressedUrl: url,
-            compressedSize: blob.size,
-            compressionRatio: (1 - blob.size / img.originalSize) * 100,
-          };
-        }
-        return img;
-      })
-    );
-  };
-
-  // Remove image by ID
-  const removeImage = useCallback((id: string) => {
-    setImages(prev => {
-      // Find the image to remove
-      const imageToRemove = prev.find(img => img.id === id);
-      
-      // Release object URLs to prevent memory leaks
-      if (imageToRemove) {
-        if (imageToRemove.originalUrl) URL.revokeObjectURL(imageToRemove.originalUrl);
-        if (imageToRemove.compressedUrl) URL.revokeObjectURL(imageToRemove.compressedUrl);
-      }
-      
-      // Filter out the removed image
-      return prev.filter(img => img.id !== id);
-    });
-  }, []);
-
-  // Reset all images
-  const handleReset = () => {
-    // Clean up object URLs
-    images.forEach(img => {
-      if (img.originalUrl) URL.revokeObjectURL(img.originalUrl);
-      if (img.compressedUrl) URL.revokeObjectURL(img.compressedUrl);
-    });
-    
-    // Clear images array
-    setImages([]);
-  };
-
-  // Handle adding more images
-  const handleAddMore = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.multiple = true;
-    input.accept = 'image/*';
-    input.onchange = (e) => {
-      const files = Array.from((e.target as HTMLInputElement).files || []);
-      if (files.length > 0) {
-        handleFilesSelect(files);
-      }
-    };
-    input.click();
-  };
-
-  // Handle images update from ImageCompression component
-  const handleImagesUpdate = (updatedImages: ImageItem[]) => {
-    setImages(updatedImages);
-  };
-
-  // Clean up object URLs on unmount
   useEffect(() => {
+    mounted.current = true;
     return () => {
-      images.forEach(img => {
-        if (img.originalUrl) URL.revokeObjectURL(img.originalUrl);
-        if (img.compressedUrl) URL.revokeObjectURL(img.compressedUrl);
+      mounted.current = false;
+      imagesRef.current.forEach(image => {
+        URL.revokeObjectURL(image.originalUrl);
+        URL.revokeObjectURL(image.resultUrl);
       });
     };
   }, []);
+
+  const start = (message: string) => {
+    if (busy.current) return false;
+    busy.current = true;
+    setActivity(message);
+    return true;
+  };
+
+  const finish = () => {
+    busy.current = false;
+    if (mounted.current) setActivity("");
+  };
+
+  const addFiles = async (files: File[]) => {
+    if (!files.length || !start("Preparing images…")) return;
+    const valid = files.filter(file => file.size > 0 && (
+      supportedTypes.includes(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name))
+    ));
+    if (valid.length !== files.length) {
+      toast.error("Some files were skipped", { description: "Choose nonempty JPEG, PNG or WebP images." });
+    }
+    const added: WorkspaceImage[] = [];
+    let failures = 0;
+    try {
+      for (const [index, file] of valid.entries()) {
+        if (!mounted.current) break;
+        setActivity("Processing image " + (index + 1) + " of " + valid.length + "…");
+        try {
+          let format: ImageFormat = "image/webp";
+          let result;
+          try {
+            result = await compressImage(file, { ...limits, quality: 0.8, format });
+          } catch (error) {
+            if (!(error instanceof Error) || !error.message.includes("selected format")) throw error;
+            format = "image/png";
+            result = await compressImage(file, { ...limits, quality: 0.8, format });
+          }
+          if (!mounted.current) {
+            URL.revokeObjectURL(result.url);
+            break;
+          }
+          added.push({
+            id: crypto.randomUUID(), file, originalUrl: URL.createObjectURL(file),
+            resultUrl: result.url, blob: result.blob, format, quality: 0.8, maxDimension: 2000,
+            width: result.width, height: result.height
+          });
+        } catch {
+          failures++;
+          toast.error("Could not open " + file.name, { description: "Check that the file is a valid image and try again." });
+        }
+      }
+      if (mounted.current && added.length) {
+        updateImages([...imagesRef.current, ...added]);
+        setSelectedId(added[0].id);
+        if (failures) toast.info(added.length + " images were added.");
+      } else if (!mounted.current) {
+        added.forEach(image => {
+          URL.revokeObjectURL(image.originalUrl);
+          URL.revokeObjectURL(image.resultUrl);
+        });
+      }
+    } finally {
+      finish();
+    }
+  };
+
+  const changeSettings = async (id: string, format: ImageFormat, quality: number, maxDimension: number | null): Promise<boolean> => {
+    const image = imagesRef.current.find(item => item.id === id);
+    if (!image || !start("Updating image…")) return false;
+    try {
+      const result = await compressImage(image.file, {
+        ...(maxDimension ? { maxWidth: maxDimension, maxHeight: maxDimension } : {}), format, quality
+      });
+      if (!mounted.current) {
+        URL.revokeObjectURL(result.url);
+        return false;
+      }
+      updateImages(imagesRef.current.map(item => item.id === id ? {
+        ...item, resultUrl: result.url, blob: result.blob, format, quality, maxDimension,
+        width: result.width, height: result.height
+      } : item));
+      URL.revokeObjectURL(image.resultUrl);
+      return true;
+    } catch (error) {
+      toast.error("Could not update image", { description: error instanceof Error ? error.message : "Please try again." });
+      return false;
+    } finally {
+      finish();
+    }
+  };
+
+  const removeImage = (id: string) => {
+    if (busy.current) return;
+    const image = imagesRef.current.find(item => item.id === id);
+    if (!image) return;
+    const next = imagesRef.current.filter(item => item.id !== id);
+    updateImages(next);
+    URL.revokeObjectURL(image.originalUrl);
+    URL.revokeObjectURL(image.resultUrl);
+    if (selectedId === id) setSelectedId(next[0]?.id ?? null);
+  };
+
+  const clearImages = () => {
+    if (busy.current) return;
+    imagesRef.current.forEach(image => {
+      URL.revokeObjectURL(image.originalUrl);
+      URL.revokeObjectURL(image.resultUrl);
+    });
+    updateImages([]);
+    setSelectedId(null);
+  };
+
+  const downloadAll = async () => {
+    if (!start("Preparing ZIP…")) return;
+    try {
+      const zip = await createImageZip(imagesRef.current);
+      downloadFile(zip, "smallphoto-images.zip");
+      toast.success("ZIP download started");
+    } catch (error) {
+      toast.error("Could not create ZIP", { description: error instanceof Error ? error.message : "Please try again." });
+    } finally {
+      finish();
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container max-w-6xl py-8">
-        {/* App Header */}
-        <CompressorHeader />
-        
-        {/* Privacy Notice */}
-        <PrivacyNotice className="mb-12" />
-        
-        {/* Main Content */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8 }}
-          className="space-y-12"
-        >
-          {/* Upload Zone (shown when no image is selected) */}
-          {images.length === 0 && (
-            <UploadZone onFilesSelect={handleFilesSelect} />
-          )}
-          
-          {/* Compression Interface (shown after image selection) */}
-          {images.length > 0 && (
-            <ImageCompression
-              images={images}
-              quality={quality}
-              onQualityChange={handleQualityChange}
-              onRemoveImage={removeImage}
-              onImagesUpdate={handleImagesUpdate}
-              onReset={handleReset}
-              onAddMore={handleAddMore}
-            />
-          )}
-          
-          {/* Loading Overlay */}
-          {isCompressing && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-background/90 backdrop-blur-md flex items-center justify-center z-50"
-            >
-              <div className="glass-card rounded-2xl p-8 text-center max-w-md w-full mx-4">
-                <div className="w-16 h-16 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-6"></div>
-                <h3 className="text-xl font-medium mb-3 text-foreground">Processing Images</h3>
-                <p className="text-muted-foreground">Applying compression algorithms...</p>
-              </div>
-            </motion.div>
-          )}
-        </motion.div>
-        
-        {/* Footer */}
-        <motion.footer
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1, duration: 0.6 }}
-          className="mt-20 text-center"
-        >
-          <div className="glass rounded-xl px-6 py-4 inline-block">
-            <p className="text-sm text-muted-foreground">
-              Advanced Image Compression • Powered by Modern Web Technologies
-            </p>
-          </div>
-        </motion.footer>
-      </div>
+    <div className="app">
+      <CompressorHeader count={images.length} onBrowse={() => input.current?.click()}
+        onClear={clearImages} busy={Boolean(activity)} />
+      <main className="shell main-content">
+        <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          className="visually-hidden" tabIndex={-1} aria-hidden="true"
+          onChange={event => {
+            const files = Array.from(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+            void addFiles(files);
+          }} />
+        {images.length === 0 ? (
+          <UploadZone onBrowse={() => input.current?.click()} onFilesSelect={files => void addFiles(files)} busy={Boolean(activity)} />
+        ) : (
+          <ImageCompression images={images} selectedId={selectedId} onSelect={setSelectedId}
+            onSettingsChange={changeSettings} onRemove={removeImage} onDownloadAll={() => void downloadAll()}
+            busy={Boolean(activity)} />
+        )}
+        {activity && <div className="activity-status" role="status"><span className="spinner" />{activity}</div>}
+      </main>
     </div>
   );
 };
