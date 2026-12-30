@@ -1,3 +1,4 @@
+import { ArrowUpRight, Film } from "lucide-react";
 import { Icon } from "@/components/Icons";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -41,6 +42,14 @@ const CompressorHeader = ({ count, onBrowse, onClear, busy }: {
     <div className="shell header-inner">
       <div className="brand"><BrandMark className="brand-mark" /><span>Smallphoto</span></div>
       <div className="header-actions">
+        <nav aria-label="Other tools">
+          <a className="tool-link" href="https://smallvideo.abhishekbariya.com/" target="_blank" rel="noopener noreferrer">
+            <Film size={16} aria-hidden="true" />
+            <span>Video compressor</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        </nav>
         {count > 0 ? (
           <>
             <WorkspaceActions onBrowse={onBrowse} onClear={onClear} busy={busy} />

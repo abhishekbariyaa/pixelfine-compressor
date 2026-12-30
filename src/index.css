@@ -459,3 +459,32 @@ h1, h2, p { margin: 0; }
     transition: background-color 160ms var(--ease-out) !important;
   }
 }
+
+/* Related tools sit in the header, outside the image workflow. */
+.header-actions { gap: 12px; }
+.tool-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  color: var(--subtle);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.tool-link svg:last-of-type { opacity: .7; }
+@media (hover: hover) and (pointer: fine) {
+  .tool-link:hover { background: #1c1c1c; color: var(--ink); }
+}
+@media (max-width: 600px) {
+  .header-inner { flex-wrap: wrap; padding-block: 10px; }
+  .header-actions { flex-wrap: wrap; gap: 8px; }
+  .tool-link { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-link { transition: none !important; }
+}
